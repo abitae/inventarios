@@ -9,7 +9,24 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property string|null $description
+ * @property string|null $serial_number
+ * @property string|null $brand
+ * @property string|null $model
+ * @property AssetStatus $status
+ * @property int $branch_id
+ * @property int $area_id
+ * @property int|null $responsible_id
+ * @property Carbon|null $acquired_at
+ * @property string|null $notes
+ */
 #[Fillable([
     'code',
     'name',
@@ -70,6 +87,22 @@ class Asset extends Model
     public function movements(): HasMany
     {
         return $this->hasMany(AssetMovement::class);
+    }
+
+    /**
+     * @return HasMany<AssetImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(AssetImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<AssetImage, $this>
+     */
+    public function coverImage(): HasOne
+    {
+        return $this->hasOne(AssetImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function isRetired(): bool

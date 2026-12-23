@@ -5,62 +5,53 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreBranchRequest;
 use App\Http\Requests\UpdateBranchRequest;
 use App\Models\Branch;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class BranchController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): Response
     {
-        //
+        return Inertia::render('branches/Index', [
+            'branches' => Branch::query()
+                ->with(['areas' => fn ($query) => $query->withCount('assets')->orderBy('name')])
+                ->withCount(['areas', 'assets'])
+                ->orderBy('name')
+                ->get(),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(StoreBranchRequest $request): RedirectResponse
     {
-        //
+        Branch::query()->create([
+            ...$request->validated(),
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Sucursal creada.']);
+
+        return to_route('branches.index');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreBranchRequest $request)
+    public function update(UpdateBranchRequest $request, Branch $branch): RedirectResponse
     {
-        //
+        $branch->update([
+            ...$request->validated(),
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Sucursal actualizada.']);
+
+        return to_route('branches.index');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Branch $branch)
+    public function destroy(Branch $branch): RedirectResponse
     {
-        //
-    }
+        $branch->update(['is_active' => false]);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Branch $branch)
-    {
-        //
-    }
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Sucursal desactivada.']);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateBranchRequest $request, Branch $branch)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Branch $branch)
-    {
-        //
+        return to_route('branches.index');
     }
 }

@@ -50,6 +50,10 @@ class Branch extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /**
+     * @param  Builder<Branch>  $query
+     * @return Builder<Branch>
+     */
     #[Scope]
     protected function active(Builder $query): Builder
     {

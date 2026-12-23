@@ -51,6 +51,10 @@ class Responsible extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /**
+     * @param  Builder<Responsible>  $query
+     * @return Builder<Responsible>
+     */
     #[Scope]
     protected function active(Builder $query): Builder
     {

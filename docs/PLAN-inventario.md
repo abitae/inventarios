@@ -1,6 +1,6 @@
 # Sistema de inventario de activos
 
-Plan actualizado el 23 de diciembre de 2026. El proyecto Laravel ya existe; este documento describe el estado actual y el trabajo pendiente para construir el inventario sobre esa base.
+Plan actualizado el 23 de diciembre de 2026. La primera versión del inventario ya está implementada sobre el proyecto Laravel existente.
 
 ## Contexto
 
@@ -22,13 +22,13 @@ El esqueleto ya está instalado y no hay que volver a ejecutar `laravel new`.
 | --- | --- |
 | Laravel 13.49, PHP 8.5, Boost, Wayfinder | Instalado |
 | Starter kit Vue (Inertia 3.8, Fortify, shadcn-vue, TypeScript) | Instalado |
-| Login, logout, recuperación de contraseña, perfil y apariencia | Del kit, en inglés |
-| Dashboard autenticado | Placeholder del kit |
-| Registro público | Habilitado en Fortify y en las páginas Vue |
-| Locale | `APP_LOCALE=en` |
-| Nombre de la app | `Laravel` |
-| Modelos, migraciones y páginas de inventario | Pendiente |
-| Base MySQL `inventarios` | Configurada en `.env`, aún no existe |
+| Login, logout, recuperación de contraseña, perfil y apariencia | Del kit, en español |
+| Dashboard autenticado | Totales y últimos movimientos |
+| Registro público | Deshabilitado |
+| Locale | `APP_LOCALE=es` |
+| Nombre de la app | `Inventario` |
+| Modelos, migraciones y páginas de inventario | Implementados |
+| Base MySQL `inventarios` | Creada, migrada y sembrada |
 | SQLite del kit (`database/database.sqlite`) | Migrado con tablas del starter kit |
 
 Rutas actuales: bienvenida, login, dashboard, perfil y seguridad. No hay rutas de sucursales, áreas, responsables ni activos.
@@ -182,12 +182,12 @@ Roles y permisos, equipos del starter kit, passkeys, 2FA, códigos QR, importaci
 ## Tareas
 
 - [x] Crear el proyecto con starter kit Vue, Pest, Boost y autenticación del kit
-- [ ] Crear la base MySQL `inventarios`, migrar y comprobar login/dashboard
-- [ ] Nombrar la aplicación, deshabilitar registro público y poner locale e interfaz en español
-- [ ] Crear migraciones, modelos, relaciones, factories y enums de estado/movimiento
-- [ ] CRUD de sucursales, áreas y responsables con validación de pertenencia y desactivación
-- [ ] CRUD de activos con código único autogenerado, búsqueda, filtros y paginación
-- [ ] Traslados, asignaciones, cambios de estado, baja e historial transaccional
-- [ ] Dashboard y páginas Vue del inventario con el layout y el sidebar del kit
-- [ ] Sembrar admin, catálogos, activos y movimientos de ejemplo
-- [ ] Tests Feature, Pint, PHPStan y verificación del flujo en el navegador
+- [x] Crear la base MySQL `inventarios`, migrar y comprobar login/dashboard
+- [x] Nombrar la aplicación, deshabilitar registro público y poner locale e interfaz en español
+- [x] Crear migraciones, modelos, relaciones, factories y enums de estado/movimiento
+- [x] CRUD de sucursales, áreas y responsables con validación de pertenencia y desactivación
+- [x] CRUD de activos con código único autogenerado, búsqueda, filtros y paginación
+- [x] Traslados, asignaciones, cambios de estado, baja e historial transaccional
+- [x] Dashboard y páginas Vue del inventario con el layout y el sidebar del kit
+- [x] Sembrar admin, catálogos, activos y movimientos de ejemplo
+- [x] Tests Feature, Pint, PHPStan y verificación del flujo en el navegador

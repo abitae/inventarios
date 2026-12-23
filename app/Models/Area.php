@@ -51,6 +51,10 @@ class Area extends Model
         return $this->hasMany(Asset::class);
     }
 
+    /**
+     * @param  Builder<Area>  $query
+     * @return Builder<Area>
+     */
     #[Scope]
     protected function active(Builder $query): Builder
     {

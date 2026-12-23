@@ -41,7 +41,7 @@ class AssetFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => AssetStatus::Asignado,
-            'responsible_id' => $responsible?->id ?? Responsible::factory(),
+            'responsible_id' => $responsible === null ? Responsible::factory() : $responsible->id,
         ]);
     }
 
