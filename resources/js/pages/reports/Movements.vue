@@ -19,15 +19,6 @@ import type {
     Paginated,
 } from '@/types';
 
-const emptyFilters = {
-    date_from: '',
-    date_to: '',
-    type: '',
-    branch_id: '',
-    responsible_id: '',
-    user_id: '',
-};
-
 const props = defineProps<{
     movements: Paginated<AssetMovement>;
     filters: Partial<Record<string, string | null>>;
@@ -46,13 +37,13 @@ const form = reactive({
     user_id: props.filters.user_id ?? '',
 });
 
+// The page remounts on success so the form shows the default dates set by the server.
 function applyFilters(): void {
-    router.get(report.url(), form, { preserveState: true, replace: true });
+    router.get(report.url(), form, { preserveState: 'errors', replace: true });
 }
 
 function clearFilters(): void {
-    Object.assign(form, emptyFilters);
-    applyFilters();
+    router.get(report.url(), {}, { replace: true });
 }
 
 defineOptions({

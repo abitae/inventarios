@@ -103,6 +103,9 @@ class AssetSpreadsheetService
         $this->workbook->write($path, self::HEADERS, $rows);
     }
 
+    /**
+     * The template only creates assets, so it has no code column: codes are generated on import.
+     */
     public function template(string $path): void
     {
         $branch = Branch::query()->active()->orderBy('name')->first();
@@ -120,8 +123,9 @@ class AssetSpreadsheetService
             $areaCode = $area->code;
         }
 
-        $this->workbook->write($path, self::HEADERS, [[
-            '',
+        $headers = array_values(array_diff(self::HEADERS, ['codigo']));
+
+        $this->workbook->write($path, $headers, [[
             'Laptop de ejemplo',
             'Equipo portátil',
             'SN-0001',

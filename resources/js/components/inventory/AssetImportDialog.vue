@@ -69,8 +69,8 @@ onUnmounted(() => {
                 <DialogHeader>
                     <DialogTitle>Importar activos</DialogTitle>
                     <DialogDescription>
-                        Sube un archivo Excel .xlsx. Si el código existe se
-                        actualiza el activo; si va vacío se crea uno nuevo.
+                        Sube un archivo Excel .xlsx. El código de cada activo
+                        nuevo se genera automáticamente.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -95,9 +95,13 @@ onUnmounted(() => {
                     >
                         plantilla
                     </a>
-                    para ver las columnas: código, nombre, sucursal, área,
-                    estado, responsable, categoría y datos de compra. Las fechas
-                    van como DD/MM/AAAA.
+                    y reemplaza la fila de ejemplo con tus activos. Nombre,
+                    sucursal y área son obligatorios. Las fechas van como
+                    DD/MM/AAAA.
+                </p>
+                <p class="text-xs text-muted-foreground">
+                    Para actualizar activos existentes, usa el archivo de
+                    Exportar Excel, que incluye la columna código.
                 </p>
 
                 <div v-if="result" class="rounded-md border p-2 text-xs">

@@ -24,6 +24,48 @@ test('date filters use calendar days in lima', function () {
             ->where('movements.data.0.id', $lastSecondOfTheTenth->id));
 });
 
+test('blank dates default to the current month in lima', function (array $query, string $from, string $to) {
+    $this->travelTo('2026-04-01 04:30:00');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('reports.movements', $query))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.date_from', $from)
+            ->where('filters.date_to', $to));
+})->with([
+    'no dates' => [[], '2026-03-01', '2026-03-31'],
+    'empty dates' => [['date_from' => '', 'date_to' => ''], '2026-03-01', '2026-03-31'],
+    'only the initial date' => [['date_from' => '2026-01-15'], '2026-01-15', '2026-03-31'],
+    'only the final date' => [['date_to' => '2026-02-10'], '2026-02-01', '2026-02-10'],
+]);
+
+test('the default dates also limit the report and its export', function () {
+    $this->travelTo('2026-02-15 12:00:00');
+    AssetMovement::factory()->create();
+    $this->travelTo('2026-03-15 12:00:00');
+    $current = AssetMovement::factory()->create();
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('reports.movements'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('movements.data', 1)
+            ->where('movements.data.0.id', $current->id));
+
+    $response = $this->actingAs($user)->get(route('reports.movements.export'))->assertOk();
+    $rows = app(XlsxWorkbook::class)->read($response->baseResponse->getFile()->getPathname());
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[1][2])->toBe($current->asset->code);
+});
+
+test('an invalid final date is rejected', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('reports.movements', ['date_to' => 'abc']))
+        ->assertSessionHasErrors('date_to');
+});
+
 test('the branch filter matches origin and destination', function () {
     $asset = Asset::factory()->create();
     AssetMovement::factory()->for($asset)->create(['to_branch_id' => null, 'from_branch_id' => $asset->branch_id]);

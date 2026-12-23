@@ -89,13 +89,34 @@ test('authenticated users can export assets to excel', function () {
         ->and($rows[1][8])->toBe('SIS');
 });
 
-test('authenticated users can download the asset import template', function () {
+test('the import template has no code column and its assets get generated codes', function () {
     $user = User::factory()->create();
+    $area = Area::factory()->for(Branch::factory()->create(['code' => 'LIM']))->create(['code' => 'SIS']);
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->get(route('assets.import.template'))
         ->assertOk()
         ->assertDownload('plantilla-activos.xlsx');
+
+    $path = $response->baseResponse->getFile()->getPathname();
+    [$headers, $example] = app(XlsxWorkbook::class)->read($path);
+
+    expect($headers)->not->toContain('codigo')
+        ->and($headers[0])->toBe('nombre')
+        ->and($example)->toHaveSameSize($headers);
+
+    $this->actingAs($user)
+        ->post(route('assets.import'), ['file' => uploadedAssetSpreadsheet($headers, [$example, $example])])
+        ->assertInertiaFlash('importResult.created', 2)
+        ->assertInertiaFlash('importResult.errors', []);
+
+    $assets = $area->assets()->get();
+
+    expect($assets->pluck('code')->unique())->toHaveCount(2)
+        ->and($assets->first())
+        ->code->toMatch('/^ACT-\d{6}$/')
+        ->name->toBe('Laptop de ejemplo')
+        ->purchase_cost->toBe('1500.00');
 });
 
 test('authenticated users can import a new asset from excel', function () {
