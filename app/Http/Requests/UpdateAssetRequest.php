@@ -2,14 +2,19 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\AssetValidationRules;
 use App\Models\Asset;
 use App\Services\AssetImageService;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateAssetRequest extends FormRequest
 {
+    use AssetValidationRules;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -20,14 +25,14 @@ class UpdateAssetRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Asset $asset */
+        $asset = $this->route('asset');
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'serial_number' => ['nullable', 'string', 'max:255'],
-            'brand' => ['nullable', 'string', 'max:255'],
-            'model' => ['nullable', 'string', 'max:255'],
-            'acquired_at' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
+            ...$this->assetDetailRules(),
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where(
+                fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $asset->category_id),
+            )],
             'images' => ['nullable', 'array', 'max:'.AssetImageService::MAX_IMAGES],
             'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];

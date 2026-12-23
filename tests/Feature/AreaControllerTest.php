@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Area;
+use App\Models\Asset;
 use App\Models\Branch;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -68,4 +69,20 @@ test('area code must be unique within a branch', function () {
         ])
         ->assertRedirect(route('branches.index'))
         ->assertSessionHasErrors('code');
+});
+
+test('an area with assets cannot move to another branch', function () {
+    $area = Area::factory()->create();
+    Asset::factory()->create(['branch_id' => $area->branch_id, 'area_id' => $area->id]);
+    $otherBranch = Branch::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('areas.update', $area), [
+            'branch_id' => $otherBranch->id,
+            'name' => $area->name,
+            'code' => $area->code,
+        ])
+        ->assertSessionHasErrors(['branch_id' => 'No se puede cambiar la sucursal de un área con activos o responsables.']);
+
+    expect($area->refresh()->branch_id)->not->toBe($otherBranch->id);
 });

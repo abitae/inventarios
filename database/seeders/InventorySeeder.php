@@ -3,25 +3,33 @@
 namespace Database\Seeders;
 
 use App\Enums\AssetStatus;
+use App\Enums\UserRole;
 use App\Models\Area;
 use App\Models\Branch;
 use App\Models\Responsible;
 use App\Models\User;
 use App\Services\AssetMovementService;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class InventorySeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Los datos de ejemplo no se cargan en producción. Usa inventory:create-admin.');
+        }
+
         $admin = User::query()->updateOrCreate(
-            ['email' => 'admin@inventario.local'],
+            ['email' => 'admin@open9.dev'],
             [
                 'name' => 'Administrador',
-                'password' => 'password',
+                'password' => 'lobomalo123',
                 'email_verified_at' => now(),
             ],
         );
+
+        $admin->forceFill(['role' => UserRole::Administrador, 'is_active' => true])->save();
 
         $lima = Branch::query()->updateOrCreate(
             ['code' => 'LIM'],

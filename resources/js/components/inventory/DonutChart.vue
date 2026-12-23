@@ -25,7 +25,10 @@ const arcs = computed(() => {
     return props.segments
         .filter((segment) => segment.value > 0)
         .map((segment) => {
-            const length = total.value === 0 ? 0 : (segment.value / total.value) * circumference;
+            const length =
+                total.value === 0
+                    ? 0
+                    : (segment.value / total.value) * circumference;
             const arc = {
                 ...segment,
                 dasharray: `${length} ${circumference - length}`,

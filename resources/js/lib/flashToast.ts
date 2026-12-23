@@ -2,7 +2,9 @@ import { router } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
 import type { FlashToast } from '@/types/ui';
 
-function firstErrorMessage(errors: Record<string, string | string[]>): string | undefined {
+function firstErrorMessage(
+    errors: Record<string, string | string[]>,
+): string | undefined {
     const first = Object.values(errors)[0];
 
     if (Array.isArray(first)) {
@@ -10,6 +12,17 @@ function firstErrorMessage(errors: Record<string, string | string[]>): string | 
     }
 
     return first;
+}
+
+function httpErrorMessage(status: number): string {
+    switch (status) {
+        case 403:
+            return 'No tienes permiso para realizar esta acción.';
+        case 413:
+            return 'Los archivos superan el tamaño que admite el servidor.';
+        default:
+            return 'No se pudo completar la solicitud.';
+    }
 }
 
 export function initializeFlashToast(): void {
@@ -32,8 +45,8 @@ export function initializeFlashToast(): void {
         }
     });
 
-    router.on('httpException', () => {
-        toast.error('No se pudo completar la solicitud.');
+    router.on('httpException', (event) => {
+        toast.error(httpErrorMessage(event.detail.response.status));
     });
 
     router.on('networkError', () => {

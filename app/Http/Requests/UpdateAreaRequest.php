@@ -6,6 +6,7 @@ use App\Models\Area;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateAreaRequest extends FormRequest
 {
@@ -34,6 +35,27 @@ class UpdateAreaRequest extends FormRequest
                     ->ignore($area),
             ],
             'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                /** @var Area $area */
+                $area = $this->route('area');
+
+                if ($area->branch_id === $this->integer('branch_id')) {
+                    return;
+                }
+
+                if ($area->assets()->exists() || $area->responsibles()->exists()) {
+                    $validator->errors()->add('branch_id', 'No se puede cambiar la sucursal de un área con activos o responsables.');
+                }
+            },
         ];
     }
 }

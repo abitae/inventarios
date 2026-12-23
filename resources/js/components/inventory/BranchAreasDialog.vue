@@ -6,6 +6,7 @@ import AreaFormDialog from '@/components/inventory/AreaFormDialog.vue';
 import InventoryTable from '@/components/InventoryTable.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePermissions } from '@/composables/usePermissions';
 import {
     Dialog,
     DialogContent,
@@ -14,6 +15,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { Area, Branch } from '@/types';
+
+const { can } = usePermissions();
 
 const props = defineProps<{
     open: boolean;
@@ -50,8 +53,12 @@ function openEdit(area: Area): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <div class="flex justify-end">
-                <Button size="sm" :disabled="branch == null" @click="openCreate">
+            <div v-if="can('manage-catalogs')" class="flex justify-end">
+                <Button
+                    size="sm"
+                    :disabled="branch == null"
+                    @click="openCreate"
+                >
                     Nueva área
                 </Button>
             </div>
@@ -73,7 +80,9 @@ function openEdit(area: Area): void {
                         <td>{{ area.assets_count }}</td>
                         <td>
                             <Badge
-                                :variant="area.is_active ? 'secondary' : 'outline'"
+                                :variant="
+                                    area.is_active ? 'secondary' : 'outline'
+                                "
                                 class="px-1.5 py-0 text-[10px]"
                             >
                                 {{ area.is_active ? 'Activa' : 'Inactiva' }}
@@ -85,12 +94,15 @@ function openEdit(area: Area): void {
                                     variant="outline"
                                     size="sm"
                                     class="h-7 px-2 text-xs"
+                                    v-if="can('manage-catalogs')"
                                     @click="openEdit(area)"
                                 >
                                     Editar
                                 </Button>
                                 <ConfirmActionDialog
-                                    v-if="area.is_active"
+                                    v-if="
+                                        area.is_active && can('manage-catalogs')
+                                    "
                                     title="Desactivar área"
                                     :description="`El área ${area.name} dejará de estar disponible para altas y traslados.`"
                                     confirm-label="Desactivar"
@@ -100,7 +112,10 @@ function openEdit(area: Area): void {
                         </td>
                     </tr>
                     <tr v-if="areas.length === 0">
-                        <td colspan="5" class="py-4 text-center text-muted-foreground">
+                        <td
+                            colspan="5"
+                            class="py-4 text-center text-muted-foreground"
+                        >
                             Esta sucursal no tiene áreas registradas.
                         </td>
                     </tr>

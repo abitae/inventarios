@@ -13,7 +13,9 @@ export function useStatusToast(
             }
 
             const text =
-                typeof message === 'function' ? message(value) : (message ?? value);
+                typeof message === 'function'
+                    ? message(value)
+                    : (message ?? value);
 
             if (text) {
                 toast.success(text);

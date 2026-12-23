@@ -42,9 +42,15 @@ defineProps<{
                 </DialogHeader>
                 <DialogFooter class="mt-4">
                     <DialogClose as-child>
-                        <Button type="button" variant="secondary">Cancelar</Button>
+                        <Button type="button" variant="secondary"
+                            >Cancelar</Button
+                        >
                     </DialogClose>
-                    <Button type="submit" variant="destructive" :disabled="processing">
+                    <Button
+                        type="submit"
+                        variant="destructive"
+                        :disabled="processing"
+                    >
                         {{ confirmLabel }}
                     </Button>
                 </DialogFooter>

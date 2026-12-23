@@ -1,6 +1,10 @@
 <?php
 
 use App\Support\XlsxWorkbook;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 test('reads shared strings from an excel workbook', function () {
     $path = tempnam(sys_get_temp_dir(), 'xlsx');
@@ -20,3 +24,13 @@ test('reads shared strings from an excel workbook', function () {
         ['Laptop Dell'],
     ]);
 });
+
+test('rejects a workbook whose sheet is too large once decompressed', function () {
+    $path = tempnam(sys_get_temp_dir(), 'xlsx');
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('xl/worksheets/sheet1.xml', str_repeat(' ', 21 * 1024 * 1024));
+    $zip->close();
+
+    (new XlsxWorkbook)->read($path);
+})->throws(ValidationException::class);

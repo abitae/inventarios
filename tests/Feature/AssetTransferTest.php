@@ -94,3 +94,42 @@ test('retiring an asset records a baja movement', function () {
         'to_status' => AssetStatus::DadoDeBaja->value,
     ]);
 });
+
+test('removing the responsible makes an assigned asset available', function () {
+    $asset = Asset::factory()->assigned()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('assets.transfers.store', $asset), [
+            'branch_id' => $asset->branch_id,
+            'area_id' => $asset->area_id,
+            'responsible_id' => '',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($asset->refresh())
+        ->status->toBe(AssetStatus::Disponible)
+        ->responsible_id->toBeNull();
+});
+
+test('a transfer without changes is rejected', function () {
+    $asset = Asset::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('assets.transfers.store', $asset), [
+            'branch_id' => $asset->branch_id,
+            'area_id' => $asset->area_id,
+        ])
+        ->assertSessionHasErrors(['asset' => 'El traslado no cambia la ubicación ni el responsable.']);
+
+    $this->assertDatabaseCount('asset_movements', 0);
+});
+
+test('a status change without changes is rejected', function () {
+    $asset = Asset::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('assets.status.store', $asset), ['status' => AssetStatus::Disponible->value])
+        ->assertSessionHasErrors(['status' => 'El activo ya se encuentra en ese estado.']);
+
+    $this->assertDatabaseCount('asset_movements', 0);
+});

@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Enums\AssetStatus;
+use App\Enums\Permission;
 use App\Models\Asset;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -13,7 +15,14 @@ class UpdateAssetStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        return $this->input('status') !== AssetStatus::DadoDeBaja->value
+            || $user->hasPermission(Permission::RetireAssets);
     }
 
     protected function prepareForValidation(): void
@@ -28,9 +37,14 @@ class UpdateAssetStatusRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Asset $asset */
+        $asset = $this->route('asset');
+
         return [
             'status' => ['required', Rule::enum(AssetStatus::class)],
-            'responsible_id' => ['nullable', 'integer', Rule::exists('responsibles', 'id')->where('is_active', true)],
+            'responsible_id' => ['nullable', 'integer', Rule::exists('responsibles', 'id')->where(
+                fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $asset->responsible_id),
+            )],
             'notes' => ['nullable', 'string'],
         ];
     }

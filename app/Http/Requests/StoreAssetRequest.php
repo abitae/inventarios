@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\AssetValidationRules;
 use App\Enums\AssetStatus;
 use App\Models\Area;
 use App\Services\AssetImageService;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class StoreAssetRequest extends FormRequest
 {
+    use AssetValidationRules;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -31,17 +34,12 @@ class StoreAssetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'serial_number' => ['nullable', 'string', 'max:255'],
-            'brand' => ['nullable', 'string', 'max:255'],
-            'model' => ['nullable', 'string', 'max:255'],
-            'status' => ['required', Rule::enum(AssetStatus::class)],
+            ...$this->assetDetailRules(),
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('is_active', true)],
+            'status' => ['required', Rule::enum(AssetStatus::class)->except(AssetStatus::DadoDeBaja)],
             'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('is_active', true)],
             'area_id' => ['required', 'integer', Rule::exists('areas', 'id')->where('is_active', true)],
             'responsible_id' => ['nullable', 'integer', Rule::exists('responsibles', 'id')->where('is_active', true)],
-            'acquired_at' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
             'images' => ['nullable', 'array', 'max:'.AssetImageService::MAX_IMAGES],
             'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];

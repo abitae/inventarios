@@ -25,6 +25,17 @@ class ResponsibleController extends Controller
         ]);
     }
 
+    public function show(Responsible $responsible): Response
+    {
+        return Inertia::render('responsibles/Show', [
+            'responsible' => $responsible->load(['branch:id,name', 'area:id,name']),
+            'assets' => $responsible->assets()
+                ->with(['branch:id,name', 'area:id,name', 'category:id,name'])
+                ->orderBy('code')
+                ->get(),
+        ]);
+    }
+
     public function store(StoreResponsibleRequest $request): RedirectResponse
     {
         Responsible::query()->create([

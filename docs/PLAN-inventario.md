@@ -1,6 +1,18 @@
 # Sistema de inventario de activos
 
-Plan actualizado el 23 de diciembre de 2026. La primera versión del inventario ya está implementada sobre el proyecto Laravel existente.
+Plan actualizado el 23 de diciembre de 2026. La primera versión y la segunda (roles, datos contables, conteos y reportes) están implementadas. Las secciones siguientes describen la primera versión; lo que cambió después está en «Segunda versión».
+
+## Segunda versión
+
+- **Roles**: Administrador (todo), Operador (activos y conteos, sin bajas ni catálogos) y Consulta (solo lectura). Los permisos de cada rol están en `app/Enums/UserRole.php` y se aplican en `routes/web.php`.
+- **Usuarios**: los crea un administrador; la persona define su contraseña desde un enlace enviado por correo. Se desactivan, no se eliminan. El primer administrador de producción se crea con `php artisan inventory:create-admin`.
+- **Activos**: categoría, costo de compra en soles, proveedor, factura y fin de garantía. Un número de serie repetido genera un aviso.
+- **Excel**: cada fila se guarda entera o se rechaza. Fechas en DD/MM/AAAA. Reimportar una exportación sin cambios no genera movimientos.
+- **Fotos**: hasta 8 por activo, de 4 MB cada una. `php.ini` debe admitirlo (ver `.env.example`).
+- **Etiquetas QR**: apuntan a la ficha del activo según `APP_URL`, que debe ser la dirección definitiva antes de imprimirlas.
+- **Conteos**: al abrir uno se fija la lista esperada; al cerrarlo, lo pendiente queda como faltante. Los traslados de activos fuera de lugar se confirman uno por uno.
+- **Reportes**: movimientos con filtros y exportación, y actas imprimibles de entrega y devolución por responsable.
+- **Fechas**: se guardan en UTC y los filtros usan `APP_DISPLAY_TIMEZONE` (por defecto `America/Lima`).
 
 ## Contexto
 
@@ -18,20 +30,20 @@ Decisiones acordadas:
 
 El esqueleto ya está instalado y no hay que volver a ejecutar `laravel new`.
 
-| Pieza | Estado |
-| --- | --- |
-| Laravel 13.49, PHP 8.5, Boost, Wayfinder | Instalado |
-| Starter kit Vue (Inertia 3.8, Fortify, shadcn-vue, TypeScript) | Instalado |
-| Login, logout, recuperación de contraseña, perfil y apariencia | Del kit, en español |
-| Dashboard autenticado | Totales y últimos movimientos |
-| Registro público | Deshabilitado |
-| Locale | `APP_LOCALE=es` |
-| Nombre de la app | `Inventario` |
-| Modelos, migraciones y páginas de inventario | Implementados |
-| Base MySQL `inventarios` | Creada, migrada y sembrada |
-| SQLite del kit (`database/database.sqlite`) | Migrado con tablas del starter kit |
+| Pieza                                                          | Estado                             |
+| -------------------------------------------------------------- | ---------------------------------- |
+| Laravel 13.49, PHP 8.5, Boost, Wayfinder                       | Instalado                          |
+| Starter kit Vue (Inertia 3.8, Fortify, shadcn-vue, TypeScript) | Instalado                          |
+| Login, logout, recuperación de contraseña, perfil y apariencia | Del kit, en español                |
+| Dashboard autenticado                                          | Totales y últimos movimientos      |
+| Registro público                                               | Deshabilitado                      |
+| Locale                                                         | `APP_LOCALE=es`                    |
+| Nombre de la app                                               | `Inventario`                       |
+| Modelos, migraciones y páginas de inventario                   | Implementados                      |
+| Base MySQL `inventarios`                                       | Creada, migrada y sembrada         |
+| SQLite del kit (`database/database.sqlite`)                    | Migrado con tablas del starter kit |
 
-Rutas actuales: bienvenida, login, dashboard, perfil y seguridad. No hay rutas de sucursales, áreas, responsables ni activos.
+Las rutas actuales están en `routes/web.php` y `routes/settings.php`.
 
 Stack resultante:
 
@@ -120,7 +132,7 @@ Pendiente sobre el kit:
 - Sustituir la página `Welcome` por redirección a login o dashboard.
 - Quitar del sidebar los enlaces de repositorio y documentación del starter kit.
 
-Cualquier usuario autenticado podrá gestionar catálogos y activos en esta versión.
+En la primera versión cualquier usuario autenticado gestionaba catálogos y activos; ahora depende de su rol.
 
 ## Funcionalidad
 
@@ -175,9 +187,9 @@ Tests Feature con Pest e Inertia:
 
 Después: `php artisan test --compact`, `vendor/bin/pint --dirty --format agent`, `vendor/bin/phpstan analyse`, `npm run types:check`, `npm run build`, y verificación en el navegador del flujo login → alta de activo → traslado → historial, más filtros del listado.
 
-## Fuera de esta versión
+## Fuera de alcance
 
-Roles y permisos, equipos del starter kit, passkeys, 2FA, códigos QR, importación/exportación Excel, fotos de activos y notificaciones.
+Equipos del starter kit, passkeys, 2FA, permisos por sucursal, depreciación, varias monedas y notificaciones.
 
 ## Tareas
 

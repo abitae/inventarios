@@ -17,7 +17,7 @@ class AssetSpreadsheetController extends Controller
     {
         $path = $this->temporaryPath('activos');
         $this->spreadsheets->export(
-            $request->only(['search', 'branch_id', 'area_id', 'responsible_id', 'status']),
+            $request->only(AssetController::FILTERS),
             $path,
         );
 
@@ -52,7 +52,7 @@ class AssetSpreadsheetController extends Controller
 
         Inertia::flash('importResult', $result);
         Inertia::flash('toast', [
-            'type' => $result['failed'] > 0 && $result['created'] === 0 && $result['updated'] === 0 ? 'error' : 'success',
+            'type' => $result['failed'] > 0 && $result['created'] + $result['updated'] + $result['unchanged'] === 0 ? 'error' : 'success',
             'message' => $this->importMessage($result),
         ]);
 
@@ -60,7 +60,7 @@ class AssetSpreadsheetController extends Controller
     }
 
     /**
-     * @param  array{created: int, updated: int, failed: int, errors: list<string>}  $result
+     * @param  array{created: int, updated: int, unchanged: int, failed: int, errors: list<string>, warnings: list<string>}  $result
      */
     private function importMessage(array $result): string
     {

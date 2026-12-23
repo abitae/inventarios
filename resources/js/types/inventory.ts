@@ -25,7 +25,56 @@ export type StatusOption = {
     label: string;
 };
 
+export type InventoryCountResultValue =
+    | 'pendiente'
+    | 'encontrado'
+    | 'fuera_de_lugar'
+    | 'faltante';
+
+export type Category = {
+    id: number;
+    name: string;
+    code: string;
+    is_active: boolean;
+    assets_count?: number;
+};
+
+export type InventoryCount = {
+    id: number;
+    branch_id: number;
+    area_id: number | null;
+    status: 'abierto' | 'cerrado';
+    notes: string | null;
+    created_at: string;
+    closed_at: string | null;
+    branch?: Pick<Branch, 'id' | 'name'>;
+    area?: Pick<Area, 'id' | 'name'> | null;
+    opener?: { id: number; name: string };
+    closer?: { id: number; name: string } | null;
+    expected_count?: number;
+    marked_count?: number;
+};
+
+export type InventoryCountItem = {
+    id: number;
+    is_expected: boolean;
+    result: InventoryCountResultValue;
+    expected_branch_id: number;
+    expected_area_id: number;
+    found_area_id: number | null;
+    marked_at: string | null;
+    asset: Pick<
+        Asset,
+        'id' | 'code' | 'name' | 'branch_id' | 'area_id' | 'status'
+    >;
+    expected_branch?: Pick<Branch, 'id' | 'name'>;
+    expected_area?: Pick<Area, 'id' | 'name'>;
+    found_area?: Pick<Area, 'id' | 'name'> | null;
+    marker?: { id: number; name: string } | null;
+};
+
 export type AssetFormOptions = {
+    categories: OptionItem[];
     branches: OptionItem[];
     areas: OptionItem[];
     responsibles: OptionItem[];
@@ -89,6 +138,12 @@ export type Asset = {
     area_id: number;
     responsible_id: number | null;
     acquired_at: string | null;
+    category_id: number | null;
+    purchase_cost: string | null;
+    supplier: string | null;
+    invoice_number: string | null;
+    warranty_expires_at: string | null;
+    category?: Pick<Category, 'id' | 'name'> | null;
     notes: string | null;
     branch?: Pick<Branch, 'id' | 'name' | 'code'>;
     area?: Pick<Area, 'id' | 'name' | 'code'>;

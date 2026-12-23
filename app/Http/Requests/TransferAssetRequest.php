@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AssetStatus;
 use App\Models\Area;
 use App\Models\Asset;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -29,10 +29,19 @@ class TransferAssetRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Asset $asset */
+        $asset = $this->route('asset');
+
         return [
-            'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('is_active', true)],
-            'area_id' => ['required', 'integer', Rule::exists('areas', 'id')->where('is_active', true)],
-            'responsible_id' => ['nullable', 'integer', Rule::exists('responsibles', 'id')->where('is_active', true)],
+            'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')->where(
+                fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $asset->branch_id),
+            )],
+            'area_id' => ['required', 'integer', Rule::exists('areas', 'id')->where(
+                fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $asset->area_id),
+            )],
+            'responsible_id' => ['nullable', 'integer', Rule::exists('responsibles', 'id')->where(
+                fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $asset->responsible_id),
+            )],
             'notes' => ['nullable', 'string'],
         ];
     }
@@ -59,10 +68,6 @@ class TransferAssetRequest extends FormRequest
 
                 if ($area !== null && $area->branch_id !== $this->integer('branch_id')) {
                     $validator->errors()->add('area_id', 'El área debe pertenecer a la sucursal seleccionada.');
-                }
-
-                if ($asset->status === AssetStatus::Asignado && ! $this->filled('responsible_id')) {
-                    $validator->errors()->add('responsible_id', 'Un activo asignado requiere un responsable.');
                 }
             },
         ];

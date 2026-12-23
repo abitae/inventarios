@@ -68,6 +68,13 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Dates are stored in UTC. This timezone decides which calendar day the
+    | user means in date filters, "today" and exported or printed dates.
+    */
+
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'America/Lima'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

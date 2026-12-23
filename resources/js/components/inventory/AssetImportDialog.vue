@@ -19,8 +19,10 @@ import { template } from '@/routes/assets/import';
 type ImportResult = {
     created: number;
     updated: number;
+    unchanged: number;
     failed: number;
     errors: string[];
+    warnings: string[];
 };
 
 defineProps<{
@@ -34,7 +36,9 @@ const emit = defineEmits<{
 const result = ref<ImportResult | null>(null);
 
 const stopListening = router.on('flash', (event) => {
-    const importResult = event.detail.flash?.importResult as ImportResult | undefined;
+    const importResult = event.detail.flash?.importResult as
+        | ImportResult
+        | undefined;
 
     if (!importResult) {
         return;
@@ -92,16 +96,16 @@ onUnmounted(() => {
                         plantilla
                     </a>
                     para ver las columnas: código, nombre, sucursal, área,
-                    estado y responsable.
+                    estado, responsable, categoría y datos de compra. Las fechas
+                    van como DD/MM/AAAA.
                 </p>
 
-                <div
-                    v-if="result"
-                    class="rounded-md border p-2 text-xs"
-                >
+                <div v-if="result" class="rounded-md border p-2 text-xs">
                     <p>
-                        {{ result.created }} creados, {{ result.updated }}
-                        actualizados, {{ result.failed }} con error.
+                        {{ result.created }} creados,
+                        {{ result.updated }} actualizados,
+                        {{ result.unchanged }} sin cambios,
+                        {{ result.failed }} con error.
                     </p>
                     <ul
                         v-if="result.errors.length > 0"
@@ -111,11 +115,21 @@ onUnmounted(() => {
                             {{ error }}
                         </li>
                     </ul>
+                    <ul
+                        v-if="result.warnings.length > 0"
+                        class="mt-2 max-h-32 list-disc space-y-1 overflow-y-auto pl-4 text-muted-foreground"
+                    >
+                        <li v-for="warning in result.warnings" :key="warning">
+                            {{ warning }}
+                        </li>
+                    </ul>
                 </div>
 
                 <DialogFooter>
                     <DialogClose as-child>
-                        <Button type="button" variant="secondary">Cerrar</Button>
+                        <Button type="button" variant="secondary"
+                            >Cerrar</Button
+                        >
                     </DialogClose>
                     <Button :disabled="processing">Importar</Button>
                 </DialogFooter>

@@ -9,9 +9,12 @@ import BranchFormDialog from '@/components/inventory/BranchFormDialog.vue';
 import InventoryTable from '@/components/InventoryTable.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePermissions } from '@/composables/usePermissions';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/branches';
 import type { Branch } from '@/types';
+
+const { can } = usePermissions();
 
 const props = defineProps<{
     branches: Branch[];
@@ -23,7 +26,9 @@ const areasOpen = ref(false);
 const managingBranchId = ref<number | null>(null);
 
 const managingBranch = computed(
-    () => props.branches.find((branch) => branch.id === managingBranchId.value) ?? null,
+    () =>
+        props.branches.find((branch) => branch.id === managingBranchId.value) ??
+        null,
 );
 
 function openCreate(): void {
@@ -61,7 +66,9 @@ defineOptions({
                 title="Sucursales"
                 description="Catálogo de sedes y sus áreas"
             />
-            <Button size="sm" @click="openCreate">Nueva sucursal</Button>
+            <Button v-if="can('manage-catalogs')" size="sm" @click="openCreate"
+                >Nueva sucursal</Button
+            >
         </div>
 
         <InventoryTable>
@@ -76,14 +83,20 @@ defineOptions({
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="branch in branches" :key="branch.id" class="border-t">
+                <tr
+                    v-for="branch in branches"
+                    :key="branch.id"
+                    class="border-t"
+                >
                     <td>{{ branch.code }}</td>
                     <td>{{ branch.name }}</td>
                     <td>{{ branch.areas_count }}</td>
                     <td>{{ branch.assets_count }}</td>
                     <td>
                         <Badge
-                            :variant="branch.is_active ? 'secondary' : 'outline'"
+                            :variant="
+                                branch.is_active ? 'secondary' : 'outline'
+                            "
                             class="px-1.5 py-0 text-[10px]"
                         >
                             {{ branch.is_active ? 'Activa' : 'Inactiva' }}
@@ -103,12 +116,15 @@ defineOptions({
                                 variant="outline"
                                 size="sm"
                                 class="h-7 px-2 text-xs"
+                                v-if="can('manage-catalogs')"
                                 @click="openEdit(branch)"
                             >
                                 Editar
                             </Button>
                             <ConfirmActionDialog
-                                v-if="branch.is_active"
+                                v-if="
+                                    branch.is_active && can('manage-catalogs')
+                                "
                                 title="Desactivar sucursal"
                                 :description="`La sucursal ${branch.name} dejará de estar disponible para altas y traslados.`"
                                 confirm-label="Desactivar"
@@ -118,7 +134,10 @@ defineOptions({
                     </td>
                 </tr>
                 <tr v-if="branches.length === 0">
-                    <td colspan="6" class="py-4 text-center text-muted-foreground">
+                    <td
+                        colspan="6"
+                        class="py-4 text-center text-muted-foreground"
+                    >
                         No hay sucursales registradas.
                     </td>
                 </tr>

@@ -31,7 +31,9 @@ const emit = defineEmits<{
 const isEditing = computed(() => props.area != null);
 
 const formBinding = computed(() =>
-    props.area ? AreaController.update.form(props.area.id) : AreaController.store.form(),
+    props.area
+        ? AreaController.update.form(props.area.id)
+        : AreaController.store.form(),
 );
 </script>
 
@@ -48,14 +50,21 @@ const formBinding = computed(() =>
                 @success="emit('update:open', false)"
             >
                 <DialogHeader>
-                    <DialogTitle>{{ isEditing ? 'Editar área' : 'Nueva área' }}</DialogTitle>
+                    <DialogTitle>{{
+                        isEditing ? 'Editar área' : 'Nueva área'
+                    }}</DialogTitle>
                     <DialogDescription>
                         {{ isEditing ? area?.name : `Área de ${branchName}` }}
                     </DialogDescription>
                 </DialogHeader>
 
                 <input type="hidden" name="branch_id" :value="branchId" />
-                <input v-if="!isEditing" type="hidden" name="is_active" value="1" />
+                <input
+                    v-if="!isEditing"
+                    type="hidden"
+                    name="is_active"
+                    value="1"
+                />
 
                 <div class="grid gap-1.5">
                     <Label for="area-name">Nombre</Label>
@@ -90,7 +99,9 @@ const formBinding = computed(() =>
 
                 <DialogFooter>
                     <DialogClose as-child>
-                        <Button type="button" variant="secondary">Cancelar</Button>
+                        <Button type="button" variant="secondary"
+                            >Cancelar</Button
+                        >
                     </DialogClose>
                     <Button :disabled="processing">Guardar</Button>
                 </DialogFooter>

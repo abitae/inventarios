@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Building2, LayoutGrid, Package, Users } from '@lucide/vue';
+import {
+    Building2,
+    ClipboardCheck,
+    History,
+    LayoutGrid,
+    Package,
+    Tags,
+    UserCog,
+    Users,
+} from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -13,13 +23,20 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { usePermissions } from '@/composables/usePermissions';
 import { dashboard } from '@/routes';
 import { index as assetsIndex } from '@/routes/assets';
 import { index as branchesIndex } from '@/routes/branches';
+import { index as categoriesIndex } from '@/routes/categories';
+import { index as countsIndex } from '@/routes/counts';
+import { movements as movementsReport } from '@/routes/reports';
 import { index as responsiblesIndex } from '@/routes/responsibles';
+import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const { can } = usePermissions();
+
+const mainNavItems = computed<NavItem[]>(() => [
     {
         title: 'Dashboard',
         href: dashboard(),
@@ -40,7 +57,25 @@ const mainNavItems: NavItem[] = [
         href: assetsIndex(),
         icon: Package,
     },
-];
+    {
+        title: 'Categorías',
+        href: categoriesIndex(),
+        icon: Tags,
+    },
+    {
+        title: 'Conteos',
+        href: countsIndex(),
+        icon: ClipboardCheck,
+    },
+    {
+        title: 'Movimientos',
+        href: movementsReport(),
+        icon: History,
+    },
+    ...(can('manage-users')
+        ? [{ title: 'Usuarios', href: usersIndex(), icon: UserCog }]
+        : []),
+]);
 </script>
 
 <template>

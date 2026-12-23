@@ -13,10 +13,7 @@ defineProps<{
 <template>
     <div class="grid gap-1.5">
         <Label for="asset-images">Imágenes</Label>
-        <div
-            v-if="images && images.length > 0"
-            class="flex flex-wrap gap-2"
-        >
+        <div v-if="images && images.length > 0" class="flex flex-wrap gap-2">
             <img
                 v-for="image in images"
                 :key="image.id"
@@ -32,9 +29,9 @@ defineProps<{
             name="images[]"
             multiple
             accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-            class="border-input file:text-foreground h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-sm file:mr-2 file:border-0 file:bg-transparent file:text-sm file:font-medium"
+            class="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm file:mr-2 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground"
         />
-        <p class="text-muted-foreground text-xs">
+        <p class="text-xs text-muted-foreground">
             JPG, PNG o WEBP. Máximo 4 MB por imagen y hasta 8 por activo.
             <span v-if="remaining !== undefined && remaining > 0">
                 Puede agregar {{ remaining }} más.

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AssetStatus;
+use App\Enums\InventoryCountStatus;
 use App\Http\Requests\StoreAssetRequest;
 use App\Http\Requests\UpdateAssetRequest;
 use App\Models\Area;
 use App\Models\Asset;
 use App\Models\Branch;
+use App\Models\Category;
+use App\Models\InventoryCount;
 use App\Models\Responsible;
 use App\Services\AssetImageService;
 use App\Services\AssetMovementService;
@@ -18,6 +21,8 @@ use Inertia\Response;
 
 class AssetController extends Controller
 {
+    public const FILTERS = ['search', 'branch_id', 'area_id', 'responsible_id', 'category_id', 'status'];
+
     public function __construct(
         private AssetMovementService $movements,
         private AssetImageService $images,
@@ -25,30 +30,22 @@ class AssetController extends Controller
 
     public function index(Request $request): Response
     {
-        $assets = Asset::query()
-            ->with(['branch:id,name', 'area:id,name', 'responsible:id,name', 'coverImage', 'images'])
-            ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = $request->string('search')->toString();
+        $filters = array_filter($request->only(self::FILTERS), is_scalar(...));
 
-                $query->where(function ($inner) use ($search): void {
-                    $inner->where('code', 'like', '%'.$search.'%')
-                        ->orWhere('name', 'like', '%'.$search.'%');
-                });
-            })
-            ->when($request->filled('branch_id'), fn ($query) => $query->where('branch_id', $request->integer('branch_id')))
-            ->when($request->filled('area_id'), fn ($query) => $query->where('area_id', $request->integer('area_id')))
-            ->when($request->filled('responsible_id'), fn ($query) => $query->where('responsible_id', $request->integer('responsible_id')))
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+        $assets = Asset::query()
+            ->with(['branch:id,name', 'area:id,name', 'responsible:id,name', 'category:id,name', 'coverImage', 'images'])
+            ->filter($filters)
             ->orderBy('code')
             ->paginate(10)
             ->withQueryString();
 
         return Inertia::render('assets/Index', [
             'assets' => $assets,
-            'filters' => $request->only(['search', 'branch_id', 'area_id', 'responsible_id', 'status']),
+            'filters' => $filters,
             'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
             'areas' => Area::query()->orderBy('name')->get(['id', 'branch_id', 'name']),
             'responsibles' => Responsible::query()->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'statuses' => collect(AssetStatus::cases())->map(fn (AssetStatus $status) => [
                 'value' => $status->value,
                 'label' => $status->label(),
@@ -62,7 +59,7 @@ class AssetController extends Controller
         $asset = $this->movements->create($request->safe()->except('images'), $request->user());
         $this->images->storeMany($asset, $request->file('images'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Activo creado.']);
+        $this->flashSaved($asset, 'Activo creado.');
 
         return to_route('assets.show', $asset);
     }
@@ -73,6 +70,7 @@ class AssetController extends Controller
             'branch:id,name,code',
             'area:id,name,code',
             'responsible:id,name',
+            'category:id,name',
             'images',
             'movements' => fn ($query) => $query
                 ->with([
@@ -90,6 +88,11 @@ class AssetController extends Controller
 
         return Inertia::render('assets/Show', [
             'asset' => $asset,
+            'openCounts' => InventoryCount::query()
+                ->where('status', InventoryCountStatus::Abierto)
+                ->with(['branch:id,name', 'area:id,name'])
+                ->latest('id')
+                ->get(['id', 'branch_id', 'area_id']),
             ...$this->formOptions($asset),
         ]);
     }
@@ -99,9 +102,19 @@ class AssetController extends Controller
         $this->movements->updateDetails($asset, $request->safe()->except('images'));
         $this->images->storeMany($asset, $request->file('images'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Activo actualizado.']);
+        $this->flashSaved($asset, 'Activo actualizado.');
 
         return to_route('assets.show', $asset);
+    }
+
+    private function flashSaved(Asset $asset, string $message): void
+    {
+        $warning = $this->movements->serialNumberWarning($asset);
+
+        Inertia::flash('toast', [
+            'type' => $warning === null ? 'success' : 'warning',
+            'message' => trim($message.' '.$warning),
+        ]);
     }
 
     /**
@@ -131,6 +144,13 @@ class AssetController extends Controller
                 ))
                 ->orderBy('name')
                 ->get(['id', 'name', 'branch_id', 'area_id']),
+            'categories' => Category::query()
+                ->where(fn ($query) => $query->active()->when(
+                    $asset?->category_id,
+                    fn ($inner) => $inner->orWhere('id', $asset->category_id),
+                ))
+                ->orderBy('name')
+                ->get(['id', 'name', 'code']),
             'statuses' => collect(AssetStatus::cases())->map(fn (AssetStatus $status) => [
                 'value' => $status->value,
                 'label' => $status->label(),

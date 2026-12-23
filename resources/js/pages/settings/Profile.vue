@@ -4,7 +4,6 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useStatusToast } from '@/composables/useStatusToast';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -93,7 +92,6 @@ useStatusToast(
                         Haga clic aquí para reenviar el correo de verificación.
                     </Link>
                 </p>
-
             </div>
 
             <div class="flex items-center gap-4">
@@ -103,6 +101,4 @@ useStatusToast(
             </div>
         </Form>
     </div>
-
-    <DeleteUser />
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ResponsibleController from '@/actions/App/Http/Controllers/ResponsibleController';
 import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue';
@@ -8,9 +8,12 @@ import ResponsibleFormDialog from '@/components/inventory/ResponsibleFormDialog.
 import InventoryTable from '@/components/InventoryTable.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePermissions } from '@/composables/usePermissions';
 import { dashboard } from '@/routes';
-import { index } from '@/routes/responsibles';
+import { index, show } from '@/routes/responsibles';
 import type { OptionItem, Responsible } from '@/types';
+
+const { can } = usePermissions();
 
 defineProps<{
     responsibles: Responsible[];
@@ -20,6 +23,14 @@ defineProps<{
 
 const formOpen = ref(false);
 const editingResponsible = ref<Responsible | null>(null);
+
+function deactivationMessage(responsible: Responsible): string {
+    const message = `${responsible.name} dejará de aparecer en altas y traslados.`;
+
+    return responsible.assets_count
+        ? `${message} Todavía tiene ${responsible.assets_count} activo(s) a su cargo: conviene reasignarlos antes.`
+        : message;
+}
 
 function openCreate(): void {
     editingResponsible.value = null;
@@ -51,7 +62,9 @@ defineOptions({
                 title="Responsables"
                 description="Personas que custodian los activos"
             />
-            <Button size="sm" @click="openCreate">Nuevo responsable</Button>
+            <Button v-if="can('manage-catalogs')" size="sm" @click="openCreate"
+                >Nuevo responsable</Button
+            >
         </div>
 
         <InventoryTable>
@@ -72,7 +85,13 @@ defineOptions({
                     :key="responsible.id"
                     class="border-t"
                 >
-                    <td>{{ responsible.name }}</td>
+                    <td>
+                        <Link
+                            :href="show(responsible.id)"
+                            class="font-medium underline-offset-4 hover:underline"
+                            >{{ responsible.name }}</Link
+                        >
+                    </td>
                     <td class="text-muted-foreground">
                         {{ responsible.email ?? responsible.phone ?? '—' }}
                     </td>
@@ -81,7 +100,9 @@ defineOptions({
                     <td>{{ responsible.assets_count }}</td>
                     <td>
                         <Badge
-                            :variant="responsible.is_active ? 'secondary' : 'outline'"
+                            :variant="
+                                responsible.is_active ? 'secondary' : 'outline'
+                            "
                             class="px-1.5 py-0 text-[10px]"
                         >
                             {{ responsible.is_active ? 'Activo' : 'Inactivo' }}
@@ -93,22 +114,33 @@ defineOptions({
                                 variant="outline"
                                 size="sm"
                                 class="h-7 px-2 text-xs"
+                                v-if="can('manage-catalogs')"
                                 @click="openEdit(responsible)"
                             >
                                 Editar
                             </Button>
                             <ConfirmActionDialog
-                                v-if="responsible.is_active"
+                                v-if="
+                                    responsible.is_active &&
+                                    can('manage-catalogs')
+                                "
                                 title="Desactivar responsable"
-                                :description="`${responsible.name} dejará de aparecer en altas y traslados.`"
+                                :description="deactivationMessage(responsible)"
                                 confirm-label="Desactivar"
-                                :form="ResponsibleController.destroy.form(responsible.id)"
+                                :form="
+                                    ResponsibleController.destroy.form(
+                                        responsible.id,
+                                    )
+                                "
                             />
                         </div>
                     </td>
                 </tr>
                 <tr v-if="responsibles.length === 0">
-                    <td colspan="7" class="py-4 text-center text-muted-foreground">
+                    <td
+                        colspan="7"
+                        class="py-4 text-center text-muted-foreground"
+                    >
                         No hay responsables registrados.
                     </td>
                 </tr>

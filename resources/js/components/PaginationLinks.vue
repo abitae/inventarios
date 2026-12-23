@@ -18,7 +18,11 @@ defineProps<{
                 v-else
                 :href="link.url"
                 class="rounded border px-2 py-0.5 text-xs"
-                :class="link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'"
+                :class="
+                    link.active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'hover:bg-muted'
+                "
                 v-html="link.label"
             />
         </template>

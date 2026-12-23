@@ -13,7 +13,8 @@ import { email } from '@/routes/password';
 defineOptions({
     layout: {
         title: 'Olvidé mi contraseña',
-        description: 'Ingrese su correo para recibir un enlace de restablecimiento',
+        description:
+            'Ingrese su correo para recibir un enlace de restablecimiento',
     },
 });
 

@@ -71,7 +71,10 @@ watch(
                         id="transfer-branch-id"
                         name="branch_id"
                         required
-                        @change="branchId = ($event.target as HTMLSelectElement).value"
+                        @change="
+                            branchId = ($event.target as HTMLSelectElement)
+                                .value
+                        "
                     >
                         <option
                             v-for="branch in branches"
@@ -100,7 +103,10 @@ watch(
                 </div>
                 <div class="grid gap-1.5">
                     <Label for="transfer-responsible-id">Responsable</Label>
-                    <NativeSelect id="transfer-responsible-id" name="responsible_id">
+                    <NativeSelect
+                        id="transfer-responsible-id"
+                        name="responsible_id"
+                    >
                         <option value="">Sin responsable</option>
                         <option
                             v-for="responsible in responsibles"
@@ -118,13 +124,15 @@ watch(
                     <textarea
                         id="transfer-notes"
                         name="notes"
-                        class="border-input min-h-16 rounded-md border px-3 py-2 text-sm"
+                        class="min-h-16 rounded-md border border-input px-3 py-2 text-sm"
                     />
                 </div>
 
                 <DialogFooter>
                     <DialogClose as-child>
-                        <Button type="button" variant="secondary">Cancelar</Button>
+                        <Button type="button" variant="secondary"
+                            >Cancelar</Button
+                        >
                     </DialogClose>
                     <Button :disabled="processing">Registrar movimiento</Button>
                 </DialogFooter>

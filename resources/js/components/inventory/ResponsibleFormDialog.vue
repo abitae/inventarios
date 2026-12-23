@@ -75,7 +75,11 @@ watch(
             >
                 <DialogHeader>
                     <DialogTitle>
-                        {{ isEditing ? 'Editar responsable' : 'Nuevo responsable' }}
+                        {{
+                            isEditing
+                                ? 'Editar responsable'
+                                : 'Nuevo responsable'
+                        }}
                     </DialogTitle>
                     <DialogDescription>
                         {{
@@ -86,7 +90,12 @@ watch(
                     </DialogDescription>
                 </DialogHeader>
 
-                <input v-if="!isEditing" type="hidden" name="is_active" value="1" />
+                <input
+                    v-if="!isEditing"
+                    type="hidden"
+                    name="is_active"
+                    value="1"
+                />
 
                 <div class="grid gap-1.5">
                     <Label for="responsible-name">Nombre</Label>
@@ -122,7 +131,10 @@ watch(
                     <NativeSelect
                         id="responsible-branch-id"
                         name="branch_id"
-                        @change="branchId = ($event.target as HTMLSelectElement).value"
+                        @change="
+                            branchId = ($event.target as HTMLSelectElement)
+                                .value
+                        "
                     >
                         <option value="">Sin sucursal</option>
                         <option
@@ -164,7 +176,9 @@ watch(
 
                 <DialogFooter>
                     <DialogClose as-child>
-                        <Button type="button" variant="secondary">Cancelar</Button>
+                        <Button type="button" variant="secondary"
+                            >Cancelar</Button
+                        >
                     </DialogClose>
                     <Button :disabled="processing">Guardar</Button>
                 </DialogFooter>

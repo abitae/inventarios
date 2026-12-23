@@ -134,3 +134,78 @@ test('asset index can be filtered by search and status', function () {
             ->where('assets.data.0.code', 'ACT-000010'),
         );
 });
+
+test('a new asset with a responsible is stored as assigned', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('assets.store'), [
+            'name' => 'Laptop Dell',
+            'status' => AssetStatus::Disponible->value,
+            'branch_id' => $area->branch_id,
+            'area_id' => $area->id,
+            'responsible_id' => Responsible::factory()->create()->id,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Asset::query()->firstOrFail()->status)->toBe(AssetStatus::Asignado);
+});
+
+test('a new asset cannot be registered as retired', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('assets.store'), [
+            'name' => 'Laptop Dell',
+            'status' => AssetStatus::DadoDeBaja->value,
+            'branch_id' => $area->branch_id,
+            'area_id' => $area->id,
+        ])
+        ->assertSessionHasErrors('status');
+
+    $this->assertDatabaseCount('assets', 0);
+});
+
+test('saving a repeated serial number succeeds with a warning', function () {
+    Asset::factory()->create(['code' => 'ACT-000010', 'serial_number' => 'SN-1']);
+    $asset = Asset::factory()->create(['serial_number' => null]);
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('assets.update', $asset), [
+            'name' => 'Laptop Dell',
+            'serial_number' => 'SN-1',
+            'purchase_cost' => '1500.50',
+        ])
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', 'Activo actualizado. El número de serie ya está registrado en ACT-000010.');
+
+    expect($asset->refresh())
+        ->serial_number->toBe('SN-1')
+        ->purchase_cost->toBe('1500.50');
+});
+
+test('asset index searches by serial number and ignores malformed filters', function () {
+    Asset::factory()->create(['serial_number' => 'ZX-777']);
+    Asset::factory()->create(['serial_number' => 'AB-111']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('assets.index', ['search' => 'ZX-7', 'status' => ['x']]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('assets.data', 1)
+            ->where('assets.data.0.serial_number', 'ZX-777'));
+});
+
+test('asset labels include a qr for each filtered asset', function () {
+    $asset = Asset::factory()->create();
+    Asset::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('assets.labels', ['asset' => $asset->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('print/Labels')
+            ->has('labels.data', 1)
+            ->where('labels.data.0.code', $asset->code)
+            ->where('labels.data.0.qr', fn (string $svg) => str_starts_with($svg, '<svg')));
+});

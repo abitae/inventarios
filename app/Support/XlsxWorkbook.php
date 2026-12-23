@@ -9,6 +9,10 @@ use ZipArchive;
 
 class XlsxWorkbook
 {
+    private const MAX_ENTRY_BYTES = 20 * 1024 * 1024;
+
+    private const MAX_COLUMNS = 100;
+
     /**
      * @param  list<string>  $headers
      * @param  list<list<string|int|float|null>>  $rows
@@ -35,6 +39,16 @@ class XlsxWorkbook
      * @return list<list<string>>
      */
     public function read(string $path): array
+    {
+        return array_values($this->readNumbered($path));
+    }
+
+    /**
+     * Read the non-empty rows keyed by their row number in the sheet.
+     *
+     * @return array<int, list<string>>
+     */
+    public function readNumbered(string $path): array
     {
         $zip = new ZipArchive;
 
@@ -110,7 +124,7 @@ class XlsxWorkbook
      */
     private function readSharedStrings(ZipArchive $zip): array
     {
-        $xml = $zip->getFromName('xl/sharedStrings.xml');
+        $xml = $this->entry($zip, 'xl/sharedStrings.xml');
 
         if ($xml === false) {
             return [];
@@ -142,10 +156,34 @@ class XlsxWorkbook
         return $strings;
     }
 
+    /**
+     * Read an entry with a cap on its decompressed size.
+     */
+    private function entry(ZipArchive $zip, string $name): string|false
+    {
+        $stat = $zip->statName($name);
+
+        if ($stat === false) {
+            return false;
+        }
+
+        $contents = $stat['size'] > self::MAX_ENTRY_BYTES
+            ? false
+            : $zip->getFromName($name, self::MAX_ENTRY_BYTES + 1);
+
+        if ($contents === false || strlen($contents) > self::MAX_ENTRY_BYTES) {
+            throw ValidationException::withMessages([
+                'file' => 'El contenido del archivo Excel es demasiado grande o no se pudo leer.',
+            ]);
+        }
+
+        return $contents;
+    }
+
     private function readFirstSheetXml(ZipArchive $zip): string
     {
         $sheetPath = $this->firstSheetPath($zip);
-        $xml = $zip->getFromName($sheetPath);
+        $xml = $this->entry($zip, $sheetPath);
 
         if ($xml === false) {
             throw ValidationException::withMessages([
@@ -158,8 +196,8 @@ class XlsxWorkbook
 
     private function firstSheetPath(ZipArchive $zip): string
     {
-        $workbook = $zip->getFromName('xl/workbook.xml');
-        $rels = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        $workbook = $this->entry($zip, 'xl/workbook.xml');
+        $rels = $this->entry($zip, 'xl/_rels/workbook.xml.rels');
 
         if ($workbook === false || $rels === false) {
             if ($zip->locateName('xl/worksheets/sheet1.xml') !== false) {
@@ -241,12 +279,13 @@ class XlsxWorkbook
 
     /**
      * @param  list<string>  $sharedStrings
-     * @return list<list<string>>
+     * @return array<int, list<string>>
      */
     private function parseSheet(string $sheetXml, array $sharedStrings): array
     {
         $reader = $this->xmlReader($sheetXml);
         $rows = [];
+        $rowNumber = 0;
         $currentRow = [];
         $currentColumn = 0;
         $cellType = null;
@@ -255,6 +294,7 @@ class XlsxWorkbook
 
         while ($reader->read()) {
             if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'row') {
+                $rowNumber = max($rowNumber + 1, (int) $reader->getAttribute('r'));
                 $currentRow = [];
             }
 
@@ -282,7 +322,7 @@ class XlsxWorkbook
                 $insideInline = false;
             }
 
-            if ($reader->nodeType === XMLReader::END_ELEMENT && $reader->localName === 'c') {
+            if ($reader->nodeType === XMLReader::END_ELEMENT && $reader->localName === 'c' && $currentColumn < self::MAX_COLUMNS) {
                 $currentRow[$currentColumn] = $this->normalizeCellValue($cellType, $cellValue, $sharedStrings);
             }
 
@@ -300,7 +340,7 @@ class XlsxWorkbook
                 }
 
                 if ($this->rowHasValues($normalized)) {
-                    $rows[] = $normalized;
+                    $rows[$rowNumber] = $normalized;
                 }
             }
         }

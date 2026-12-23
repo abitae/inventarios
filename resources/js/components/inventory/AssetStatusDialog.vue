@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AssetStatusController from '@/actions/App/Http/Controllers/AssetStatusController';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
@@ -14,9 +15,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { usePermissions } from '@/composables/usePermissions';
 import type { Asset, OptionItem, StatusOption } from '@/types';
 
-defineProps<{
+const { can } = usePermissions();
+
+const props = defineProps<{
     open: boolean;
     asset: Asset;
     responsibles: OptionItem[];
@@ -26,6 +30,12 @@ defineProps<{
 const emit = defineEmits<{
     'update:open': [value: boolean];
 }>();
+
+const availableStatuses = computed(() =>
+    props.statuses.filter(
+        (status) => status.value !== 'dado_de_baja' || can('retire-assets'),
+    ),
+);
 </script>
 
 <template>
@@ -50,7 +60,7 @@ const emit = defineEmits<{
                     <Label for="status-value">Estado</Label>
                     <NativeSelect id="status-value" name="status" required>
                         <option
-                            v-for="status in statuses"
+                            v-for="status in availableStatuses"
                             :key="status.value"
                             :value="status.value"
                             :selected="status.value === asset.status"
@@ -62,7 +72,10 @@ const emit = defineEmits<{
                 </div>
                 <div class="grid gap-1.5">
                     <Label for="status-responsible-id">Responsable</Label>
-                    <NativeSelect id="status-responsible-id" name="responsible_id">
+                    <NativeSelect
+                        id="status-responsible-id"
+                        name="responsible_id"
+                    >
                         <option value="">Sin responsable</option>
                         <option
                             v-for="responsible in responsibles"
@@ -80,13 +93,15 @@ const emit = defineEmits<{
                     <textarea
                         id="status-notes"
                         name="notes"
-                        class="border-input min-h-16 rounded-md border px-3 py-2 text-sm"
+                        class="min-h-16 rounded-md border border-input px-3 py-2 text-sm"
                     />
                 </div>
 
                 <DialogFooter>
                     <DialogClose as-child>
-                        <Button type="button" variant="secondary">Cancelar</Button>
+                        <Button type="button" variant="secondary"
+                            >Cancelar</Button
+                        >
                     </DialogClose>
                     <Button :disabled="processing">Actualizar estado</Button>
                 </DialogFooter>

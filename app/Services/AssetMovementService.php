@@ -17,6 +17,8 @@ class AssetMovementService
      */
     public function create(array $data, User $user): Asset
     {
+        $data['status'] = $this->initialStatus($data);
+
         return DB::transaction(function () use ($data, $user): Asset {
             $asset = Asset::query()->create([
                 ...$data,
@@ -52,6 +54,24 @@ class AssetMovementService
     }
 
     /**
+     * Repeated serial numbers are allowed, but the user should know about them.
+     */
+    public function serialNumberWarning(Asset $asset): ?string
+    {
+        if (blank($asset->serial_number)) {
+            return null;
+        }
+
+        $code = Asset::query()
+            ->where('serial_number', $asset->serial_number)
+            ->whereKeyNot($asset->id)
+            ->orderBy('id')
+            ->value('code');
+
+        return $code === null ? null : 'El número de serie ya está registrado en '.$code.'.';
+    }
+
+    /**
      * @param  array{branch_id: int, area_id: int, responsible_id?: int|null, notes?: string|null}  $data
      */
     public function transfer(Asset $asset, array $data, User $user): Asset
@@ -72,6 +92,12 @@ class AssetMovementService
             $responsibleId = $data['responsible_id'] ?? null;
             $locationChanged = $fromBranchId !== (int) $data['branch_id']
                 || $fromAreaId !== (int) $data['area_id'];
+
+            if (! $locationChanged && $fromResponsibleId === $responsibleId) {
+                throw ValidationException::withMessages([
+                    'asset' => 'El traslado no cambia la ubicación ni el responsable.',
+                ]);
+            }
 
             $status = $asset->status;
 
@@ -134,6 +160,12 @@ class AssetMovementService
             $fromStatus = $asset->status;
             $fromResponsibleId = $asset->responsible_id;
 
+            if ($status === $fromStatus && $nextResponsibleId === $fromResponsibleId) {
+                throw ValidationException::withMessages([
+                    'status' => 'El activo ya se encuentra en ese estado.',
+                ]);
+            }
+
             $asset->update([
                 'status' => $status,
                 'responsible_id' => $nextResponsibleId,
@@ -141,9 +173,11 @@ class AssetMovementService
 
             $asset->movements()->create([
                 'user_id' => $user->id,
-                'type' => $status === AssetStatus::DadoDeBaja
-                    ? AssetMovementType::Baja
-                    : AssetMovementType::CambioEstado,
+                'type' => match (true) {
+                    $status === AssetStatus::DadoDeBaja => AssetMovementType::Baja,
+                    $status === $fromStatus => AssetMovementType::Asignacion,
+                    default => AssetMovementType::CambioEstado,
+                },
                 'from_branch_id' => $asset->branch_id,
                 'to_branch_id' => $asset->branch_id,
                 'from_area_id' => $asset->area_id,
@@ -157,5 +191,31 @@ class AssetMovementService
 
             return $asset->refresh();
         });
+    }
+
+    /**
+     * An available asset with a responsible is stored as assigned.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function initialStatus(array $data): AssetStatus
+    {
+        $status = $data['status'] ?? AssetStatus::Disponible;
+        $status = $status instanceof AssetStatus ? $status : AssetStatus::from((string) $status);
+        $hasResponsible = filled($data['responsible_id'] ?? null);
+
+        if ($status === AssetStatus::DadoDeBaja) {
+            throw ValidationException::withMessages([
+                'status' => 'Un activo nuevo no se puede registrar como dado de baja.',
+            ]);
+        }
+
+        if ($status === AssetStatus::Asignado && ! $hasResponsible) {
+            throw ValidationException::withMessages([
+                'responsible_id' => 'Un activo asignado requiere un responsable.',
+            ]);
+        }
+
+        return $status === AssetStatus::Disponible && $hasResponsible ? AssetStatus::Asignado : $status;
     }
 }

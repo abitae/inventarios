@@ -2,6 +2,7 @@
 import { Form, Head } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AssetImageController from '@/actions/App/Http/Controllers/AssetImageController';
+import InventoryCountItemController from '@/actions/App/Http/Controllers/InventoryCountItemController';
 import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -10,18 +11,30 @@ import AssetStatusDialog from '@/components/inventory/AssetStatusDialog.vue';
 import AssetTransferDialog from '@/components/inventory/AssetTransferDialog.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { movementLabels, statusBadgeClass, statusLabels } from '@/lib/inventory';
+import { usePermissions } from '@/composables/usePermissions';
+import {
+    formatDate,
+    formatDateTime,
+    formatMoney,
+    movementLabels,
+    statusBadgeClass,
+    statusLabels,
+} from '@/lib/inventory';
 import { dashboard } from '@/routes';
-import { index } from '@/routes/assets';
-import type { Asset, OptionItem, StatusOption } from '@/types';
+import { index, labels } from '@/routes/assets';
+import type { Asset, InventoryCount, OptionItem, StatusOption } from '@/types';
 
 const props = defineProps<{
     asset: Asset;
     branches: OptionItem[];
     areas: OptionItem[];
     responsibles: OptionItem[];
+    categories: OptionItem[];
     statuses: StatusOption[];
+    openCounts: InventoryCount[];
 }>();
+
+const { can } = usePermissions();
 
 const editOpen = ref(false);
 const transferOpen = ref(false);
@@ -31,7 +44,9 @@ const remainingImageSlots = computed(() =>
     Math.max(0, 8 - (props.asset.images?.length ?? 0)),
 );
 
-function imageError(errors: Partial<Record<string, string>>): string | undefined {
+function imageError(
+    errors: Partial<Record<string, string>>,
+): string | undefined {
     return errors.images ?? errors['images.0'];
 }
 
@@ -51,16 +66,34 @@ defineOptions({
 
     <div class="flex flex-col gap-3 p-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <Heading variant="small" :title="asset.name" :description="asset.code" />
+            <Heading
+                variant="small"
+                :title="asset.name"
+                :description="asset.code"
+            />
             <div class="flex flex-wrap items-center gap-2">
                 <Badge :class="statusBadgeClass(asset.status)">
                     {{ statusLabels[asset.status] }}
                 </Badge>
-                <Button variant="outline" size="sm" @click="editOpen = true">
+                <Button variant="outline" size="sm" as-child>
+                    <a
+                        :href="labels.url({ query: { asset: asset.id } })"
+                        target="_blank"
+                        >Etiqueta QR</a
+                    >
+                </Button>
+                <Button
+                    v-if="can('manage-assets')"
+                    variant="outline"
+                    size="sm"
+                    @click="editOpen = true"
+                >
                     Editar datos
                 </Button>
                 <Button
-                    v-if="asset.status !== 'dado_de_baja'"
+                    v-if="
+                        asset.status !== 'dado_de_baja' && can('manage-assets')
+                    "
                     variant="outline"
                     size="sm"
                     @click="transferOpen = true"
@@ -68,7 +101,9 @@ defineOptions({
                     Trasladar
                 </Button>
                 <Button
-                    v-if="asset.status !== 'dado_de_baja'"
+                    v-if="
+                        asset.status !== 'dado_de_baja' && can('manage-assets')
+                    "
                     size="sm"
                     @click="statusOpen = true"
                 >
@@ -76,6 +111,28 @@ defineOptions({
                 </Button>
             </div>
         </div>
+
+        <template
+            v-if="asset.status !== 'dado_de_baja' && can('manage-assets')"
+        >
+            <Form
+                v-for="count in openCounts"
+                :key="count.id"
+                v-bind="InventoryCountItemController.store.form(count.id)"
+                class="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-xs"
+                :options="{ preserveScroll: true }"
+                v-slot="{ processing }"
+            >
+                <input type="hidden" name="code" :value="asset.code" />
+                <span>
+                    Conteo abierto en {{ count.branch?.name
+                    }}{{ count.area ? ` / ${count.area.name}` : '' }}
+                </span>
+                <Button size="sm" :disabled="processing">
+                    Marcar como visto
+                </Button>
+            </Form>
+        </template>
 
         <div class="rounded-md border p-3 text-xs">
             <dl class="grid gap-2 md:grid-cols-2">
@@ -100,6 +157,29 @@ defineOptions({
                     <dd>{{ asset.serial_number ?? '—' }}</dd>
                 </div>
                 <div>
+                    <dt class="text-muted-foreground">Categoría</dt>
+                    <dd>{{ asset.category?.name ?? '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">Fecha de adquisición</dt>
+                    <dd>{{ formatDate(asset.acquired_at) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">Costo de compra</dt>
+                    <dd>{{ formatMoney(asset.purchase_cost) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">Proveedor / factura</dt>
+                    <dd>
+                        {{ asset.supplier ?? '—' }} /
+                        {{ asset.invoice_number ?? '—' }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">Garantía hasta</dt>
+                    <dd>{{ formatDate(asset.warranty_expires_at) }}</dd>
+                </div>
+                <div>
                     <dt class="text-muted-foreground">Descripción</dt>
                     <dd>{{ asset.description ?? '—' }}</dd>
                 </div>
@@ -113,7 +193,7 @@ defineOptions({
         <div class="rounded-md border p-3">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-medium">Imágenes</h3>
-                <p class="text-muted-foreground text-xs">
+                <p class="text-xs text-muted-foreground">
                     {{ asset.images?.length ?? 0 }} / 8
                 </p>
             </div>
@@ -134,25 +214,35 @@ defineOptions({
                             class="aspect-square w-full object-cover"
                         />
                     </a>
-                    <figcaption class="flex items-center justify-between gap-1 p-1.5">
-                        <span class="truncate text-[10px] text-muted-foreground">
+                    <figcaption
+                        class="flex items-center justify-between gap-1 p-1.5"
+                    >
+                        <span
+                            class="truncate text-[10px] text-muted-foreground"
+                        >
                             {{ image.original_name }}
                         </span>
                         <ConfirmActionDialog
+                            v-if="can('manage-assets')"
                             title="Eliminar imagen"
                             :description="`Se eliminará ${image.original_name} de este activo.`"
                             confirm-label="Eliminar"
-                            :form="AssetImageController.destroy.form([asset.id, image.id])"
+                            :form="
+                                AssetImageController.destroy.form([
+                                    asset.id,
+                                    image.id,
+                                ])
+                            "
                         />
                     </figcaption>
                 </figure>
             </div>
-            <p v-else class="text-muted-foreground mb-3 text-xs">
+            <p v-else class="mb-3 text-xs text-muted-foreground">
                 Este activo aún no tiene imágenes.
             </p>
 
             <Form
-                v-if="remainingImageSlots > 0"
+                v-if="remainingImageSlots > 0 && can('manage-assets')"
                 v-bind="AssetImageController.store.form(asset.id)"
                 class="grid gap-2"
                 :options="{ preserveScroll: true }"
@@ -166,11 +256,13 @@ defineOptions({
                     multiple
                     required
                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                    class="border-input file:text-foreground h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-sm file:mr-2 file:border-0 file:bg-transparent file:text-sm file:font-medium"
+                    class="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm file:mr-2 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground"
                 />
                 <InputError :message="imageError(errors)" />
                 <div>
-                    <Button size="sm" :disabled="processing">Subir imágenes</Button>
+                    <Button size="sm" :disabled="processing"
+                        >Subir imágenes</Button
+                    >
                 </div>
             </Form>
         </div>
@@ -184,12 +276,16 @@ defineOptions({
                     class="border-l-2 pl-3 text-xs"
                 >
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-medium">{{ movementLabels[movement.type] }}</span>
+                        <span class="font-medium">{{
+                            movementLabels[movement.type]
+                        }}</span>
                         <span class="text-muted-foreground">
-                            {{ new Date(movement.created_at).toLocaleString('es-PE') }}
+                            {{ formatDateTime(movement.created_at) }}
                         </span>
                     </div>
-                    <p class="text-muted-foreground">{{ movement.user?.name }}</p>
+                    <p class="text-muted-foreground">
+                        {{ movement.user?.name }}
+                    </p>
                     <p>
                         {{ movement.from_branch?.name ?? '—' }} /
                         {{ movement.from_area?.name ?? '—' }}
@@ -209,7 +305,13 @@ defineOptions({
         <AssetFormDialog
             v-model:open="editOpen"
             :asset="asset"
-            :options="{ branches, areas, responsibles, statuses }"
+            :options="{
+                branches,
+                areas,
+                responsibles,
+                categories,
+                statuses,
+            }"
         />
         <AssetTransferDialog
             v-model:open="transferOpen"
